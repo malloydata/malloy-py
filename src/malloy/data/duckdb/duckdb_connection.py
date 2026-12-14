@@ -92,7 +92,12 @@ class DuckDbConnection(ConnectionInterface):
     con = self.get_connection()
     for (key, table_name) in tables:
       self._log.debug("Fetching %s", table_name)
-      con.execute(f"DESCRIBE SELECT * FROM \"{table_name}\"")
+      # A schema-qualified name (information_schema.columns) is two identifiers;
+      # quoting it whole looks for a table literally named "a.b".
+      if re.fullmatch(r"\w+(\.\w+)+", table_name):
+        con.execute(f"DESCRIBE SELECT * FROM {table_name}")
+      else:
+        con.execute(f"DESCRIBE SELECT * FROM \"{table_name}\"")
       schema["schemas"][key] = self._to_struct_def(table_name, con.fetchall())
     return schema
 
